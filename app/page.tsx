@@ -189,6 +189,7 @@ export default function Home() {
       <details open={!!connection} className="access">
         <summary>Access token</summary>
         <form
+          method="post"
           onSubmit={(e) => {
             e.preventDefault();
             const value = String(
@@ -209,12 +210,13 @@ export default function Home() {
           <input
             aria-label="Access token"
             name="token"
+            disabled={token === undefined}
             type="password"
             key={token}
             defaultValue={token}
             placeholder="Session token"
           />
-          <button disabled={busy}>Connect</button>
+          <button disabled={token === undefined || busy}>Connect</button>
         </form>
       </details>
       {connection ? (
