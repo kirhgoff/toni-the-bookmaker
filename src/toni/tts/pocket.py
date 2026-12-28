@@ -54,7 +54,8 @@ class PocketTTSEngine(TTSEngine):
         if voice_sample is not None:
             voice_state = self._model.get_state_for_audio_prompt(str(voice_sample))
         else:
-            voice_state = self._model.get_state_for_audio_prompt("hf://kyutai/tts-voices/alba-mackenna/casual.wav")
+            # Catalog names load a ready-made embedding; a URL or file needs the gated cloning weights.
+            voice_state = self._model.get_state_for_audio_prompt("alba")
 
         if progress_callback:
             progress_callback(0.1)
