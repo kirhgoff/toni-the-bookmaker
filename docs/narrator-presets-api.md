@@ -70,6 +70,10 @@ Supported combinations:
 
 A preview is a real render on the render host, so it takes a while and counts as the one active render: starting anything else meanwhile returns `400`. Previews are not in `GET /api/jobs`. Starting a new preview discards that narrator's previous finished one.
 
+## Detect stale selections
+
+On PATCH or book submission, optionally send `narratorVersion` with the selected narrator’s `updatedAt`. A mismatch returns 409. Reload and select the updated voice before trying again.
+
 ## Render a book
 
 Send `book` and `narratorId` to `POST /api/jobs`. Optional `format`, `workers` and `host` override the preset's defaults and the default host. Leave out `voice` and `voiceInstruction`: with a narrator they are rejected, as is a `model` or `language` that differs from the preset's.

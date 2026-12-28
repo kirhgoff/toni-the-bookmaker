@@ -278,7 +278,8 @@ describe("rendering with a narrator", () => {
       expect(captured().option("--voice")).toEndWith(`${body.job.id}/voice.wav`);
       expect(captured().option("--workers")).toBe("2");
     }
-    const { body } = await submit({ narratorId: narrator.id, format: "m4b", workers: "1", host: "render-node", model: "qwen", language: "en" });
+    expect((await submit({ narratorId: narrator.id, narratorVersion: "stale" })).status).toBe(409);
+    const { body } = await submit({ narratorId: narrator.id, narratorVersion: narrator.updatedAt, format: "m4b", workers: "1", host: "render-node", model: "qwen", language: "en" });
     expect(body.job.format).toBe("m4b");
     await finished(body.job.id);
   });

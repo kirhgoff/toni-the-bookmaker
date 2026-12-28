@@ -103,8 +103,15 @@ function normalizeDescription(description: string) {
   return tags.join(", ");
 }
 
+function checkVersion(existing: Narrator, version: FormDataEntryValue | null) {
+  if (version !== null && version !== existing.updatedAt) {
+    throw new RequestError("This narrator changed. Reload and select the narrator again.", 409);
+  }
+}
+
 /** Merge the form over an existing narrator (if any) and validate the result as a whole. */
 function readSettings(form: FormData, hasUpload: boolean, existing?: Narrator): Settings {
+  if (existing) checkVersion(existing, form.get("narratorVersion"));
   const field = (key: string) => {
     const value = form.get(key);
     return typeof value === "string" ? value.trim() : undefined;
@@ -243,8 +250,10 @@ export function deleteNarrator(id: string) {
 }
 
 /** Everything a job needs, read in one step so later edits or deletion cannot affect it. */
-export function snapshotNarrator(id: string): NarratorSnapshot {
-  const { sample, createdAt: _created, updatedAt: _updated, ...settings } = load(id);
+export function snapshotNarrator(id: string, version: FormDataEntryValue | null = null): NarratorSnapshot {
+  const current = load(id);
+  checkVersion(current, version);
+  const { sample, createdAt: _created, updatedAt: _updated, ...settings } = current;
   return { ...settings, ...(sample ? { sample: readFileSync(dataPath(narratorDir(id), sample.file)) } : {}) };
 }
 
