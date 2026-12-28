@@ -4,12 +4,20 @@ export interface RunResult {
   code: number;
 }
 
+interface RunOptions {
+  stdin?: string;
+  inherit?: boolean;
+  cwd?: string;
+  env?: Record<string, string | undefined>;
+}
+
 export async function run(
   cmd: string[],
-  opts: { stdin?: string; inherit?: boolean; cwd?: string } = {},
+  opts: RunOptions = {},
 ): Promise<RunResult> {
   const proc = Bun.spawn(cmd, {
     cwd: opts.cwd,
+    env: opts.env ? { ...process.env, ...opts.env } : process.env,
     stdin: opts.stdin === undefined ? "ignore" : new TextEncoder().encode(opts.stdin),
     stdout: opts.inherit ? "inherit" : "pipe",
     stderr: opts.inherit ? "inherit" : "pipe",
@@ -25,7 +33,7 @@ export async function run(
 
 export async function runOrThrow(
   cmd: string[],
-  opts: { stdin?: string; inherit?: boolean; cwd?: string } = {},
+  opts: RunOptions = {},
 ): Promise<RunResult> {
   const result = await run(cmd, opts);
   if (result.code !== 0) {

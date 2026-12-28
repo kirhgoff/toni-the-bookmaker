@@ -172,12 +172,13 @@ async function main(): Promise<void> {
   const refFingerprintPath = `${bookDir}/voice_ref.fingerprint`;
   const refSourcePath = `${bookDir}/voice_ref.source`;
   const { designSeed, renderSeed } = seedsFrom(values);
+  const voiceInstruction = values["voice-instruction"] || process.env.TONI_OMNI_INSTRUCT;
   const narrator: NarratorInput = {
     ...(voice ? { voiceSha1: sha1Hex(await Bun.file(voice).bytes()) } : {}),
     model: values.model!,
     language: values.language!,
     seed: designSeed,
-    instruct: process.env.TONI_OMNI_INSTRUCT ?? "",
+    instruct: voiceInstruction ?? "",
     refExists: await Bun.file(voiceRef).exists(),
     redesign: values["redesign-voice"],
     ...((await Bun.file(refSourcePath).exists()) ? { storedSource: (await Bun.file(refSourcePath).text()).trim() } : {}),
@@ -225,7 +226,7 @@ async function main(): Promise<void> {
       "uv", "run", "--project", PROJECT_DIR, "--extra", "omni",
       "python", "-m", "toni.design_voice", "--out", voiceRef, "--text-out", refTextPath,
       "--language", values.language!, "--seed", designSeed,
-    ]);
+    ], { env: { TONI_OMNI_INSTRUCT: voiceInstruction } });
     log(`Designed narrator voice: listen to ${voiceRef} before the render finishes`);
   } else if (plan === "clone") {
     log("Preparing voice reference");
@@ -274,7 +275,7 @@ async function main(): Promise<void> {
     ...(values.chapters ? { chapterPattern: values.chapters } : {}),
     ...(coverFile ? { coverFile } : {}),
     ...(chapterTitlesFile ? { chapterTitlesFile } : {}),
-    ...(values["voice-instruction"] ? { voiceInstruction: values["voice-instruction"] } : {}),
+    ...(voiceInstruction ? { voiceInstruction } : {}),
     ...(plan !== "none" ? { voiceRef } : {}),
     ...((await Bun.file(lexicon).exists()) ? { lexicon } : {}),
     ...((await Bun.file(refTextPath).exists())
