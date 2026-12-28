@@ -72,7 +72,7 @@ A preview is a real render on the render host, so it takes a while and counts as
 
 ## Detect stale selections
 
-On PATCH or book submission, optionally send `narratorVersion` with the selected narrator’s `updatedAt`. A mismatch returns 409. Reload and select the updated voice before trying again.
+On PATCH or book submission, optionally send `narratorVersion` with the selected narrator’s `updatedAt`. For DELETE, pass the same revision in the `X-Narrator-Version` header. A mismatch returns 409. Reload and select the updated voice before trying again.
 
 ## Render a book
 

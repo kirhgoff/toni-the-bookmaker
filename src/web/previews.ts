@@ -25,8 +25,8 @@ export async function createPreview(narratorId: string, options: FormData) {
   return job;
 }
 
-export function removeNarrator(id: string) {
-  deleteNarrator(id);
+export function removeNarrator(id: string, version: string | null = null) {
+  deleteNarrator(id, version);
   prune();
 }
 

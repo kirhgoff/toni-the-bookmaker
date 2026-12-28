@@ -241,9 +241,10 @@ export function listNarrators() {
   }).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
-export function deleteNarrator(id: string) {
+export function deleteNarrator(id: string, version: string | null = null) {
   const directory = narratorDir(id);
   if (!existsSync(directory)) throw new RequestError("Narrator not found.", 404);
+  if (version !== null) checkVersion(load(id), version);
   // The record goes first, so an interrupted delete never leaves a narrator without its sample.
   rmSync(dataPath(directory, "narrator.json"), { force: true });
   rmSync(directory, { recursive: true, force: true });

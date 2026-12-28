@@ -245,12 +245,23 @@ export function Narrator({
       const res = await fetch(
         "/api/narrators" + (selected ? "/" + selected.id : ""),
         {
-          headers,
+          headers:
+            remove && selected
+              ? { ...headers, "X-Narrator-Version": selected.updatedAt }
+              : headers,
           method: remove ? "DELETE" : selected ? "PATCH" : "POST",
           body: remove ? undefined : body,
         },
       );
       if (!res.ok) {
+        if (remove && res.status === 409 && selected) {
+          setList(list.filter((p) => p.id !== selected.id));
+          unavailable();
+          setError(
+            "This narrator changed. Reload and select the updated voice before confirming deletion again.",
+          );
+          return;
+        }
         setError((await res.json()).error || "Could not update narrators.");
         setVoice(
           selected

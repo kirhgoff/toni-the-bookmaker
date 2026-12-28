@@ -124,6 +124,24 @@ describe("narrator presets", () => {
     expect(body.narrators.map((item: Body) => item.name)).toEqual(["Alba", "Granny", "Me"]);
   });
 
+  test("a stale deletion preserves the replacement sample until confirmed again", async () => {
+    const { body: { narrator: first } } = await create({ ...SAMPLE, voice: voice() });
+    const { body: { narrator: second } } = await patch(first.id, { name: "Updated", voice: voice("new.wav", 3) });
+    const at = context(first.id);
+    const confirmed = (version: string) => {
+      const req = request("DELETE");
+      req.headers.set("X-Narrator-Version", version);
+      return deleteRoute(req, at);
+    };
+    const replacement = await (await sampleRoute(request(), at)).arrayBuffer();
+    expect((await confirmed(first.updatedAt)).status).toBe(409);
+    expect((await read(await getRoute(request(), at))).body.narrator).toEqual(second);
+    const sample = await sampleRoute(request(), at);
+    expect(sample.status).toBe(200);
+    expect(await sample.arrayBuffer()).toEqual(replacement);
+    expect((await confirmed(second.updatedAt)).status).toBe(204);
+  });
+
   test("keeps samples private and playable", async () => {
     const { body } = await create({ ...SAMPLE, voice: voice() });
     const response = await sampleRoute(request(), context(body.narrator.id));
