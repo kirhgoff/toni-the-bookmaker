@@ -22,6 +22,8 @@ For a production server, run `bun run build` and then `HOSTNAME=0.0.0.0 bun run 
 
 The web interface accepts UTF-8 text and selectable-text PDFs. Scanned PDFs need OCR before upload. Pocket TTS includes a preview of its Alba sample; other models use their supported built-in voice or an uploaded voice recording. Qwen and ESpeech require an uploaded sample. A render uses the configured remote host and the selected model's prebuilt container image.
 
+Narrators can be saved and reused across books through the API; see [Narrator presets API](docs/narrator-presets-api.md).
+
 ## Quick start
 
 You'll need a few command-line tools first. On macOS, with [Homebrew](https://brew.sh) installed:
