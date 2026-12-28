@@ -367,3 +367,35 @@ prefer the script unless you have a specific reason not to.
 - **The source is a scanned PDF** — `pdftotext -layout raw.pdf raw.txt` then
   `uv run python -m toni.clean_pdf_text raw.txt -o book.txt --from N --to M`
   (see the `prepare-text` skill).
+
+### Publish a completed render to Audiobookshelf
+
+Set `WEB_AUTH_TOKEN` and `AUDIOBOOKSHELF_DIR` in the Next.js server environment and restart.
+Use an existing writable absolute watched directory, with no symlink components.
+Keep it disjoint from both private roots (`AUDIOBOOK_WEB_DATA` and `AUDIOBOOK_LIBRARY`),
+including mount aliases. Leave it blank to disable publishing. Run from the repo root
+with `python3` on PATH and `src/web/publish.py` present. Use POSIX storage with
+directory locks in job data and hard links on the shelf. Restrict write access to
+trusted processes and ensure the scanner can read files under the service umask.
+
+Both methods on `/api/jobs/{id}/publish` require `Authorization: Bearer <WEB_AUTH_TOKEN>`.
+Only offer the action for succeeded jobs. Rendering alone never publishes.
+
+- `GET` returns `{"available":true,"published":false}` before publication.
+  An unset or inaccessible shelf returns both flags false. Published means the recorded
+  file is present, independent of scanner progress.
+- On explicit confirmation, `POST` with `Content-Type: application/json` and
+  `{"title":"The Voyage","author":"A. Writer"}` (4 KiB maximum).
+  Omit author for `Unknown Author`. Each trimmed NFC name must be 1–180 UTF-8 bytes,
+  without leading/trailing dots, control characters or `/ \ : * ? " < > |`.
+  Success and identical retries return both flags true. A different destination for
+  a published job or an existing title folder conflicts.
+- Errors return `{"error":"…"}`. Handle 400 invalid metadata or ID, 401 missing or
+  incorrect credentials, 409 incomplete/unavailable render or collision, 503 storage
+  or helper failure. Keep download available independently.
+
+Toni copies the final audio into a hidden random `.part` beside the title directory,
+then links the complete file at `Author/Title/Title.m4b` (or `.mp3`) without replacement.
+Allow space for one full copy. The private job directory stores `publication.json`
+for retries. After an abrupt stop inspect leftover hidden parts and empty title
+directories with publishing stopped before clearing them.
