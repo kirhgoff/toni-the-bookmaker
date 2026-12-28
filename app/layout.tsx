@@ -6,6 +6,17 @@ export const metadata: Metadata = {
   description: "Create audiobooks with local and remote text-to-speech models.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+const themeScript = `try { if(localStorage.getItem("toni-theme")==="paper") document.documentElement.dataset.theme="paper" } catch {}`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }
