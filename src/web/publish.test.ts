@@ -23,8 +23,8 @@ test("publish through authenticated routes in isolated storage", async () => {
     const record = join(data, "jobs", id + ".json");
     mkdirSync(join(data, "jobs", id), { recursive: true });
     mkdirSync(run, { recursive: true });
-    const save = (state: string) => writeFileSync(record, JSON.stringify({
-      id, title: "Book.pdf", outputName, outputDir, format: "m4b", state,
+    const save = (state: string, exitCode?: number) => writeFileSync(record, JSON.stringify({
+      id, title: "Book.pdf", outputName, outputDir, format: "m4b", state, exitCode,
     }));
     const book = { title: "One", author: "Alice" };
     function request(body?: object, auth = true) {
@@ -43,7 +43,15 @@ test("publish through authenticated routes in isolated storage", async () => {
     writeFileSync(source, "audio");
     writeFileSync(join(run, "render.log"), "secret");
     expect((await request(book)).status).toBe(409);
+    mkdirSync(shelf);
+    // Restart recovery can infer success from a file left during verification.
     save("succeeded");
+    expect((await request(book)).status).toBe(409);
+    save("succeeded", 1);
+    expect((await request(book)).status).toBe(409);
+    expect(readdirSync(shelf)).toEqual([]);
+    rmSync(shelf, { recursive: true });
+    save("succeeded", 0);
     expect(await (await request()).json()).toMatchObject({ available: false });
     expect((await request(book)).status).toBe(503);
     mkdirSync(shelf);

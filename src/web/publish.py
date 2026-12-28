@@ -60,6 +60,9 @@ def render(stack, jobs, library, job_id):
     job = json.load(regular(stack, jobs, job_id + ".json"))
     if not isinstance(job, dict) or job.get("state") != "succeeded" or job.get("id") != job_id:
         raise ValueError()
+    # Restart recovery can infer success before the renderer finished verification.
+    if type(job.get("exitCode")) is not int or job["exitCode"] != 0:
+        raise ValueError()
     name = job["outputName"]
     fmt = job["format"]
     if (
