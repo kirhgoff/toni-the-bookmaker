@@ -2352,6 +2352,15 @@ wheels = [
 ]
 
 [[package]]
+name = "importlib-resources"
+version = "7.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e4/06/b56dfa750b44e86157093bc8fca0ab81dccbf5260510de4eaf1cb69b5b99/importlib_resources-7.1.0.tar.gz", hash = "sha256:0722d4c6212489c530f2a145a34c0a7a3b4721bc96a15fada5930e2a0b760708", size = 44985, upload-time = "2026-04-12T16:36:09.232Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8a/db/55a262f3606bebcae07cc14095338471ad7c0bbcaa37707e6f0ee49725b7/importlib_resources-7.1.0-py3-none-any.whl", hash = "sha256:1bd7b48b4088eddb2cd16382150bb515af0bd2c70128194392725f82ad2c96a1", size = 37232, upload-time = "2026-04-12T16:36:08.219Z" },
+]
+
+[[package]]
 name = "indic-numtowords"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -6982,6 +6991,7 @@ omni = [
     { name = "soundfile" },
     { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" } },
     { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "wetextprocessing", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
 ]
 pocket = [
     { name = "pocket-tts" },
@@ -7027,6 +7037,7 @@ requires-dist = [
     { name = "torchaudio", marker = "extra == 'qwen'", specifier = "==2.8.0" },
     { name = "tqdm", specifier = ">=4.65.0" },
     { name = "transformers", marker = "extra == 'kani'", specifier = ">=4.50.0" },
+    { name = "wetextprocessing", marker = "platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'omni'" },
 ]
 provides-extras = ["pocket", "kani", "omni", "espeech", "qwen", "stress"]
 
@@ -7754,6 +7765,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5a/70/1469ef1d3542ae7c2c7b72bd5e3a4e6ee69d7978fa8a3af05a38eca5becf/werkzeug-3.1.5.tar.gz", hash = "sha256:6a548b0e88955dd07ccb25539d7d0cc97417ee9e179677d22c7041c8f078ce67", size = 864754, upload-time = "2026-01-08T17:49:23.247Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ad/e4/8d97cca767bcc1be76d16fb76951608305561c6e056811587f36cb1316a8/werkzeug-3.1.5-py3-none-any.whl", hash = "sha256:5111e36e91086ece91f93268bb39b4a35c1e6f1feac762c9c822ded0a4e322dc", size = 225025, upload-time = "2026-01-08T17:49:21.859Z" },
+]
+
+[[package]]
+name = "wetextprocessing"
+version = "1.3.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "importlib-resources" },
+    { name = "pynini" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/aa/63ec52e57d191d4608f938c23d1f5c55f440ec5ae42822ee7fa7deacacb9/wetextprocessing-1.3.1.tar.gz", hash = "sha256:e5751f8bb6ecd4bb16bf1d37aca7746a4e617439432d1a9c82a37261b6e8ab2e", size = 1227303, upload-time = "2026-12-25T15:38:09.981Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ae/58/795d3d6a7add6f59f2574c26fc737fa9cd530de70bca3e9fda456ac16a91/wetextprocessing-1.3.1-py3-none-any.whl", hash = "sha256:f901bfd0337870dee7a4df960f7e70f98ec8bae20708c5d3909acb1908face00", size = 1806809, upload-time = "2026-12-25T15:38:08.695Z" },
 ]
 
 [[package]]

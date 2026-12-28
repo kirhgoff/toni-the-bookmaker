@@ -11,7 +11,10 @@ COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 ENV UV_LINK_MODE=copy UV_NO_CACHE=1
 ARG EXTRA=omni
-RUN uv sync --extra $EXTRA \
+RUN uv sync --locked --extra "$EXTRA" \
+    && if [ "$EXTRA" = omni ] && [ "$(uname -m)" = x86_64 ]; then \
+        .venv/bin/python -c "from tn.english.normalizer import Normalizer"; \
+    fi \
     && rm -rf /root/.cache /tmp/*
 
 ENV HF_HOME=/models \
