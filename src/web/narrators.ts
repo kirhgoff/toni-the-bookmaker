@@ -11,6 +11,7 @@ const MAX_NAME_CHARS = 80;
 const MIN_SAMPLE_SECONDS = 1;
 const MAX_SAMPLE_SECONDS = 600;
 const SAMPLE_BYTES_PER_SECOND = 24_000 * 2;
+const STALE_UPLOAD_MS = 10 * 60 * 1000;
 const MAX_SEED = 2 ** 32 - 1;
 
 const BUILT_IN_MODELS = ["pocket", "kani"];
@@ -175,6 +176,7 @@ async function save(form: FormData, id?: string) {
   const upload = voiceUpload(form);
   readSettings(form, upload !== undefined, id ? load(id) : undefined);
   ensurePrivateDir(narratorsRoot());
+  removeStaleUploads();
   const staging = mkdtempSync(dataPath(narratorsRoot(), ".upload-"));
   try {
     const decoded = upload ? await decodeSample(upload, staging) : undefined;
@@ -200,6 +202,16 @@ async function save(form: FormData, id?: string) {
     return publicView(narrator);
   } finally {
     rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+/** Uploads left by a server that stopped while decoding; live ones finish well within the cutoff. */
+function removeStaleUploads() {
+  for (const name of readdirSync(narratorsRoot())) {
+    if (!name.startsWith(".upload-")) continue;
+    const path = dataPath(narratorsRoot(), name);
+    const modified = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+    if (modified !== undefined && Date.now() - modified > STALE_UPLOAD_MS) rmSync(path, { recursive: true, force: true });
   }
 }
 

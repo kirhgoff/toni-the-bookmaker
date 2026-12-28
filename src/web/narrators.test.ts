@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { NextRequest } from "next/server";
@@ -165,6 +165,15 @@ describe("narrator presets", () => {
     const [narrator, bytes] = JSON.parse(fresh.stdout.toString());
     expect(narrator).toEqual(body.narrator);
     expect(bytes).toBeGreaterThan(90_000);
+  });
+
+  test("clears uploads abandoned by a stopped server, but not live ones", async () => {
+    const directory = join(root, "data/narrators");
+    for (const name of [".upload-stale", ".upload-live"]) mkdirSync(join(directory, name), { recursive: true });
+    const hourAgo = new Date(Date.now() - 3_600_000);
+    utimesSync(join(directory, ".upload-stale"), hourAgo, hourAgo);
+    await create(BUILT_IN);
+    expect(readdirSync(directory).filter((name) => name.startsWith("."))).toEqual([".upload-live"]);
   });
 
   test("updates only the given fields, and drops the old source's data", async () => {
