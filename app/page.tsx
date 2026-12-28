@@ -19,6 +19,23 @@ function auth(token: string): HeadersInit {
   return token ? { Authorization: "Bearer " + token } : {};
 }
 
+function readSettings() {
+  try {
+    const last = JSON.parse(localStorage.getItem("toni-settings") ?? "null");
+    return {
+      host: last?.host,
+      language: last?.language,
+      preset: last?.preset,
+      format: ["mp3", "m4b"].includes(last?.format) ? last.format : undefined,
+      workers: ["1", "2", "3", "4"].includes(last?.workers)
+        ? last.workers
+        : undefined,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 function ThemeSwitch() {
   const [paper, setPaper] = useState(false);
   useEffect(
@@ -59,6 +76,7 @@ export default function Home() {
   const [format, setFormat] = useState("m4b");
   const [language, setLanguage] = useState("en");
   const [workers, setWorkers] = useState("1");
+  const [preset, setPreset] = useState<{ id: string; version: string }>();
   const [voice, setVoice] = useState<"locked" | "custom" | "saved">("locked");
   const [busy, setBusy] = useState(false);
   const active = jobs.some(
@@ -77,12 +95,18 @@ export default function Home() {
     try {
       localStorage.setItem(
         "toni-settings",
-        JSON.stringify({ host, language, format, workers }),
+        JSON.stringify({
+          host,
+          language,
+          format,
+          workers,
+          preset: voice === "saved" ? preset : undefined,
+        }),
       );
     } catch {
       /* Storage may be disabled. */
     }
-  }, [config, voice, host, language, format, workers]);
+  }, [config, voice, host, language, format, workers, preset]);
   const hasActiveJob = useEffectEvent(() => active);
 
   useEffect(() => {
@@ -105,21 +129,16 @@ export default function Home() {
               ? current
               : data.defaultHost || data.hosts[0] || "",
           );
-          try {
-            const last = JSON.parse(
-              localStorage.getItem("toni-settings") ?? "null",
-            );
-            if (data.hosts.includes(last?.host)) setHost(last.host);
+          const last = readSettings();
+          if (last && data.hosts.includes(last.host)) setHost(last.host);
+          if (!last?.preset) {
             if (
               typeof last?.language === "string" &&
               /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$/.test(last.language)
             )
               setLanguage(last.language);
-            if (["mp3", "m4b"].includes(last?.format)) setFormat(last.format);
-            if (["1", "2", "3", "4"].includes(last?.workers))
-              setWorkers(last.workers);
-          } catch {
-            /* Ignore unreadable preferences. */
+            if (last?.format) setFormat(last.format);
+            if (last?.workers) setWorkers(last.workers);
           }
           setConfig(data);
           return;
@@ -313,10 +332,16 @@ export default function Home() {
               options={config.narratorOptions}
               language={language}
               setVoice={setVoice}
-              restore={(lang, fmt, count) => {
-                setLanguage(lang);
-                setFormat(fmt);
-                setWorkers(String(count));
+              restore={({ id, updatedAt, language, defaults }, reload) => {
+                setPreset({ id, version: updatedAt });
+                setLanguage(language);
+                const last = reload ? readSettings() : undefined;
+                const overrides =
+                  last?.preset?.id === id && last?.preset.version === updatedAt
+                    ? last
+                    : undefined;
+                setFormat(overrides?.format ?? defaults.format);
+                setWorkers(overrides?.workers ?? String(defaults.workers));
               }}
               models={config.models}
               preview={config.samplePreview}

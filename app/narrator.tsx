@@ -39,7 +39,7 @@ type Props = {
   preview: string;
   language: string;
   options: { voiceTags: Record<string, string[]>; seedLanguages: string[] };
-  restore: (language: string, format: string, workers: number) => void;
+  restore: (preset: Preset, reload: boolean) => void;
   setVoice: (state: "locked" | "custom" | "saved") => void;
 };
 const key = "toni-narrator";
@@ -131,8 +131,11 @@ export function Narrator({
 
   function choose(
     p?: Preset,
-    customModel = "pocket",
-    source: Mode = "builtin",
+    {
+      model: customModel = "pocket",
+      source = "builtin",
+      reload = false,
+    }: { model?: string; source?: Mode; reload?: boolean } = {},
   ) {
     setError("");
     setEditing(false);
@@ -145,7 +148,7 @@ export function Narrator({
     setTags(p?.description?.split(", ") ?? []);
     setSeed(String(p?.voiceSeed ?? 0));
     if (p) {
-      restore(p.language, p.defaults.format, p.defaults.workers);
+      restore(p, reload);
       remember({ id: p.id, version: p.updatedAt });
       setVoice("saved");
     } else {
@@ -154,7 +157,7 @@ export function Narrator({
     }
   }
   function unavailable() {
-    choose(undefined, "");
+    choose(undefined, { model: "" });
     setError(
       "Previous voice unavailable or changed. Choose a narrator to continue.",
     );
@@ -194,14 +197,15 @@ export function Narrator({
           const p = narrators.find(
             (n) => n.id === last.id && n.updatedAt === last.version,
           );
-          if (p && models.some((m) => m.id === p.model)) choose(p);
+          if (p && models.some((m) => m.id === p.model))
+            choose(p, { reload: true });
           else unavailable();
         } else if (
           models.some((m) => m.id === last?.model) &&
           modes[last.model]?.includes(last.source)
         ) {
           if (last.source === "describe") unavailable();
-          else choose(undefined, last.model, last.source);
+          else choose(undefined, { model: last.model, source: last.source });
         } else unavailable();
       } catch {
         if (!controller.signal.aborted) {
