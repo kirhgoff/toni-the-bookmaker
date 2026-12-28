@@ -6,8 +6,20 @@ export async function readForm(request: NextRequest, maxBytes: number): Promise<
     throw new RequestError("Upload exceeds the server request limit.", 413);
   }
   if (!request.headers.get("content-type")) return new FormData();
-  try { return await request.formData(); }
-  catch { throw new RequestError("Send the request as multipart form data."); }
+  // Content-Length is optional, so count the bytes that actually arrive too.
+  let received = 0;
+  const limited = request.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      received += chunk.byteLength;
+      if (received > maxBytes) controller.error(new Error("Request body is too large"));
+      else controller.enqueue(chunk);
+    },
+  }));
+  try { return await new Response(limited, { headers: { "content-type": request.headers.get("content-type")! } }).formData(); }
+  catch {
+    if (received > maxBytes) throw new RequestError("Upload exceeds the server request limit.", 413);
+    throw new RequestError("Send the request as multipart form data.");
+  }
 }
 
 export function errorResponse(error: unknown, fallback: string) {

@@ -227,6 +227,23 @@ describe("narrator validation", () => {
     expect(undeclared.body.error).toContain("smaller than 100 MB");
   });
 
+  test("stops reading an oversized body that declares no length", async () => {
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 16 * 1024;
+        if (sent > 10 * 1024 * 1024) controller.close();
+        else controller.enqueue(new Uint8Array(16 * 1024));
+      },
+    });
+    const chunked = new NextRequest("http://localhost/api", {
+      method: "POST", body, duplex: "half", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "multipart/form-data; boundary=x" },
+    });
+    const { body: { narrator } } = await create(BUILT_IN);
+    expect((await previewRoute(chunked, context(narrator.id))).status).toBe(413);
+    expect(sent).toBeLessThan(1024 * 1024);
+  });
+
   test("treats IDs as opaque and upload names as untrusted", async () => {
     mkdirSync(join(root, "data/narrators"), { recursive: true });
     for (const id of ["..", "../jobs", "../../hosts.json", "0".repeat(36)]) {
