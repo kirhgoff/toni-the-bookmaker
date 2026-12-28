@@ -18,6 +18,8 @@ pocket = ["pocket-tts"]
 kani = ["kani-tts-2", "transformers>=4.50.0"]
 omni = [
     "omnivoice>=0.2.1",
+    # OmniVoice loads this for English numbers. Pynini lacks Apple Silicon wheels.
+    "WeTextProcessing ; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "torch==2.8.0",
     "torchaudio==2.8.0",
     "soundfile>=0.12.1",
@@ -83,4 +85,4 @@ kani-tts-2 = "kani_tts"
 
 [tool.deptry.per_rule_ignores]
 DEP001 = ["triton", "huggingface_hub"]
-DEP002 = ["torchaudio"]
+DEP002 = ["torchaudio", "WeTextProcessing"]
