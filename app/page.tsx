@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useEffectEvent, useState } from "react";
 import { Books, type Job } from "./books";
 import { Narrator, type Model } from "./narrator";
 
@@ -66,12 +66,17 @@ export default function Home() {
       setToken("");
     }
   }, []);
+  const hasActiveJob = useEffectEvent(() => active);
+
   useEffect(() => {
     if (token === undefined) return;
     const controller = new AbortController();
     const options = { headers: auth(token), signal: controller.signal };
+    const pollInterval = 5000;
+    let retryDelay = pollInterval;
     let timer: number;
     async function load() {
+      let transient = true;
       try {
         if (!config) {
           const response = await fetch("/api/config", options);
@@ -87,18 +92,28 @@ export default function Home() {
           return;
         }
         const response = await fetch("/api/jobs", options);
-        if (!response.ok) throw Error();
+        if (!response.ok) {
+          transient = [408, 429].includes(response.status) || response.status >= 500;
+          throw Error();
+        }
         const data: { jobs: Job[] } = await response.json();
         if (controller.signal.aborted) return;
+        retryDelay = pollInterval;
         setJobs(data.jobs);
         setConnection("");
         if (
           data.jobs.some((j) => j.state === "queued" || j.state === "running")
         )
-          timer = window.setTimeout(load, 5000);
+          timer = window.setTimeout(load, pollInterval);
       } catch {
-        if (!controller.signal.aborted)
-          setConnection("Could not connect. Check the access token and retry.");
+        if (controller.signal.aborted) return;
+        if (config && transient && hasActiveJob()) {
+          setConnection("Lost connection. Retrying job updates…");
+          timer = window.setTimeout(load, retryDelay);
+          retryDelay = Math.min(retryDelay * 2, 30000);
+          return;
+        }
+        setConnection("Could not connect. Check the access token and retry.");
       }
     }
     void load();
