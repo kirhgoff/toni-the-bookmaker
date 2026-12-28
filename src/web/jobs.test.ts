@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { isWithinRoot, safeTitle, validateOptions, validateVoiceInstruction } from "./jobs.ts";
+import { isWithinRoot, safeTitle } from "./jobs.ts";
+import { validateOptions, validateVoiceInstruction } from "./options.ts";
 
 const hosts = ["render-node"];
 const valid = { model: "pocket", format: "m4b", host: "render-node", workers: 1, language: "en", hasVoice: false };
