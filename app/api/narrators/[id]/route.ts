@@ -26,7 +26,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 export async function DELETE(request: NextRequest, context: Context) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
-    removeNarrator((await context.params).id);
+    removeNarrator((await context.params).id, request.headers.get("X-Narrator-Version"));
     return new NextResponse(null, { status: 204 });
   } catch (error) { return errorResponse(error, "Unable to delete the narrator."); }
 }

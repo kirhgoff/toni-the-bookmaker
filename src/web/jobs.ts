@@ -202,7 +202,7 @@ async function createJobInternal(form: FormData, kind?: "preview") {
   if (![".txt", ".pdf"].includes(extension)) throw new RequestError("Only .txt and .pdf book files are supported.");
   const voiceFile = voiceUpload(form);
   const narratorId = String(form.get("narratorId") ?? "");
-  const narrator = narratorId ? snapshotNarrator(narratorId) : undefined;
+  const narrator = narratorId ? snapshotNarrator(narratorId, form.get("narratorVersion")) : undefined;
   if (narrator) {
     if (voiceFile || form.get("voiceInstruction")) throw new RequestError("Use either a saved narrator or a voice sample or description, not both.");
     for (const key of ["model", "language"] as const) {

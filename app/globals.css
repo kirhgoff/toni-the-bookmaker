@@ -420,8 +420,56 @@ html {
     max-width: 100%;
   }
 }
-@media (max-height: 460px) {
+@media (max-height: 460px), (max-width: 780px) {
   .bar {
     position: static;
   }
+}
+.stack,
+.publish {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.publish {
+  width: 100%;
+  background: var(--slate);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+}
+.publish :is(h3, p, .actions) {
+  grid-column: 1/-1;
+}
+.primary {
+  background: var(--accent);
+  color: var(--button);
+}
+.danger {
+  color: var(--warn);
+}
+.tags {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.tags label::first-letter {
+  text-transform: uppercase;
+}
+.tags select {
+  padding-inline: 6px;
+}
+.voice {
+  overflow-wrap: anywhere;
+}
+.voice p,
+.stack input[type="file"] + p {
+  margin-top: 6px;
 }

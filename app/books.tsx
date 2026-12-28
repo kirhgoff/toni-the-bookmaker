@@ -1,3 +1,4 @@
+import { Publish } from "./publish";
 type Job = {
   id: string;
   title: string;
@@ -5,6 +6,7 @@ type Job = {
   createdAt: string;
   model: string;
   voice: string;
+  narrator?: { name: string } | null;
   format: string;
   host: string;
   log: string;
@@ -67,12 +69,16 @@ export function Books({ jobs, token }: { jobs: Job[]; token: string }) {
           <div>
             <h3>{job.title}</h3>
             <p>
+              {job.narrator && job.narrator.name + " · "}
               {job.model} · {job.host} ·{" "}
               {new Date(job.createdAt).toLocaleString()}
             </p>
           </div>
           <strong className={job.state}>{states[job.state]}</strong>
           {job.downloadable && <CompletedActions job={job} token={token} />}
+          {job.downloadable && job.state === "succeeded" && (
+            <Publish job={job} token={token} />
+          )}
           {job.error && <p role="alert">{job.error}</p>}
           {job.log && (
             <details>

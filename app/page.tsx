@@ -6,6 +6,10 @@ import { Narrator, type Model } from "./narrator";
 
 type Config = {
   models: Model[];
+  narratorOptions: {
+    voiceTags: Record<string, string[]>;
+    seedLanguages: string[];
+  };
   hosts: string[];
   defaultHost: string;
   maxUploadMb: number;
@@ -13,6 +17,23 @@ type Config = {
 };
 function auth(token: string): HeadersInit {
   return token ? { Authorization: "Bearer " + token } : {};
+}
+
+function readSettings() {
+  try {
+    const last = JSON.parse(localStorage.getItem("toni-settings") ?? "null");
+    return {
+      host: last?.host,
+      language: last?.language,
+      preset: last?.preset,
+      format: ["mp3", "m4b"].includes(last?.format) ? last.format : undefined,
+      workers: ["1", "2", "3", "4"].includes(last?.workers)
+        ? last.workers
+        : undefined,
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 function ThemeSwitch() {
@@ -54,6 +75,9 @@ export default function Home() {
   const [host, setHost] = useState("");
   const [format, setFormat] = useState("m4b");
   const [language, setLanguage] = useState("en");
+  const [workers, setWorkers] = useState("1");
+  const [preset, setPreset] = useState<{ id: string; version: string }>();
+  const [voice, setVoice] = useState<"locked" | "custom" | "saved">("locked");
   const [busy, setBusy] = useState(false);
   const active = jobs.some(
     (j) => j.state === "queued" || j.state === "running",
@@ -66,6 +90,23 @@ export default function Home() {
       setToken("");
     }
   }, []);
+  useEffect(() => {
+    if (!config || voice === "locked") return;
+    try {
+      localStorage.setItem(
+        "toni-settings",
+        JSON.stringify({
+          host,
+          language,
+          format,
+          workers,
+          preset: voice === "saved" ? preset : undefined,
+        }),
+      );
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, [config, voice, host, language, format, workers, preset]);
   const hasActiveJob = useEffectEvent(() => active);
 
   useEffect(() => {
@@ -88,12 +129,24 @@ export default function Home() {
               ? current
               : data.defaultHost || data.hosts[0] || "",
           );
+          const last = readSettings();
+          if (last && data.hosts.includes(last.host)) setHost(last.host);
+          if (!last?.preset) {
+            if (
+              typeof last?.language === "string" &&
+              /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$/.test(last.language)
+            )
+              setLanguage(last.language);
+            if (last?.format) setFormat(last.format);
+            if (last?.workers) setWorkers(last.workers);
+          }
           setConfig(data);
           return;
         }
         const response = await fetch("/api/jobs", options);
         if (!response.ok) {
-          transient = [408, 429].includes(response.status) || response.status >= 500;
+          transient =
+            [408, 429].includes(response.status) || response.status >= 500;
           throw Error();
         }
         const data: { jobs: Job[] } = await response.json();
@@ -141,7 +194,8 @@ export default function Home() {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!book || busy || active || !host || !config) return;
+    if (voice === "locked" || !book || busy || active || !host || !config)
+      return;
     const form = new FormData(e.currentTarget);
     form.delete("source");
     form.set("book", book);
@@ -202,6 +256,7 @@ export default function Home() {
             }
             setToken(value);
             setConfig(undefined);
+            setVoice("locked");
             setJobs([]);
             setConnection("");
             refresh((n) => n + 1);
@@ -271,10 +326,27 @@ export default function Home() {
               </details>
             )}
           </section>
-          <Narrator
-            models={config?.models ?? []}
-            preview={config?.samplePreview ?? ""}
-          />
+          {config && (
+            <Narrator
+              token={token ?? ""}
+              options={config.narratorOptions}
+              language={language}
+              setVoice={setVoice}
+              restore={({ id, updatedAt, language, defaults }, reload) => {
+                setPreset({ id, version: updatedAt });
+                setLanguage(language);
+                const last = reload ? readSettings() : undefined;
+                const overrides =
+                  last?.preset?.id === id && last?.preset.version === updatedAt
+                    ? last
+                    : undefined;
+                setFormat(overrides?.format ?? defaults.format);
+                setWorkers(overrides?.workers ?? String(defaults.workers));
+              }}
+              models={config.models}
+              preview={config.samplePreview}
+            />
+          )}
           <details className="settings">
             <summary>Render settings</summary>
             <div>
@@ -283,6 +355,7 @@ export default function Home() {
                 <input
                   name="language"
                   required
+                  readOnly={voice === "saved"}
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                 />
@@ -318,7 +391,8 @@ export default function Home() {
                   min="1"
                   max="4"
                   required
-                  defaultValue="1"
+                  value={workers}
+                  onChange={(e) => setWorkers(e.target.value)}
                 />
               </label>
             </div>
@@ -337,7 +411,13 @@ export default function Home() {
           </div>
           <button
             disabled={
-              !config || !book || !host || busy || active || !!connection
+              voice === "locked" ||
+              !config ||
+              !book ||
+              !host ||
+              busy ||
+              active ||
+              !!connection
             }
           >
             {busy ? "Preparing…" : active ? "Rendering…" : "Render"}
