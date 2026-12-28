@@ -59,7 +59,7 @@ Supported combinations:
 | `espeech` | `sample` | `ru` |
 | `qwen` | `sample` | `zh en ja ko de fr ru pt es it` |
 
-`GET /api/config` returns the same rules as `narratorOptions: { builtInModels, modelLanguages, seedLanguages, voiceTags }`. A model missing from `modelLanguages` accepts any language.
+`GET /api/config` returns the same rules as `narratorOptions: { builtInModels, modelLanguages, seedLanguages, voiceTags }`. A model missing from `modelLanguages` accepts any language. For the others a regional code is saved as its base language, so `pt-BR` comes back as `pt`; use the returned value.
 
 **Descriptions are tags, not prose.** OmniVoice understands only the tags in `narratorOptions.voiceTags`, at most one from each group, for example `female, elderly, british accent`. Offer them as pickers instead of a text box.
 

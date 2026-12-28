@@ -131,7 +131,8 @@ function readSettings(form: FormData, hasUpload: boolean, existing?: Narrator): 
   if (languages && !languages.includes(baseLanguage(language))) {
     throw new RequestError(`${model} supports only these languages: ${languages.join(", ")}.`);
   }
-  const settings: Settings = { name, source, model, language, format, workers };
+  // These engines match exact base codes and would quietly misread a regional one such as pt-BR.
+  const settings: Settings = { name, source, model, language: languages ? baseLanguage(language) : language, format, workers };
   if (source === "builtin" && !BUILT_IN_MODELS.includes(model)) {
     throw new RequestError(`${model} has no built-in voice. Use a voice sample${model === "omni" ? " or a description" : ""}.`);
   }

@@ -146,6 +146,17 @@ describe("narrator presets", () => {
     }
   });
 
+  test("saves the base language for models that match exact codes", async () => {
+    const saved: [string, string, string][] = [["qwen", "pt-BR", "pt"], ["qwen", "zh-CN", "zh"], ["espeech", "ru-RU", "ru"], ["espeech", "RU", "ru"], ["omni", "pt-BR", "pt-BR"]];
+    for (const [model, language, expected] of saved) {
+      const { body } = await create({ ...SAMPLE, model, language, voice: voice() });
+      expect([model, language, body.narrator.language]).toEqual([model, language, expected]);
+    }
+    const { body } = await create({ ...SAMPLE, language: "pt-BR", voice: voice() });
+    await finished((await submit({ narratorId: body.narrator.id })).body.job.id);
+    expect(captured().option("--language")).toBe("pt");
+  });
+
   test("survives a server restart", async () => {
     const { body } = await create({ ...SAMPLE, voice: voice() });
     const script = `import { listNarrators, snapshotNarrator } from ${JSON.stringify(resolve(import.meta.dir, "narrators.ts"))};
