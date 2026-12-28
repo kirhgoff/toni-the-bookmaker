@@ -19,7 +19,10 @@ export function Publish({ job, token }: { job: Job; token: string }) {
         });
         const data = await res.json();
         if (controller.signal.aborted) return;
-        if (!res.ok || !data.available) {
+        if (res.status === 409) {
+          setStatus("conflict");
+          setError(data.error || "Publication conflict. Check the shelf.");
+        } else if (!res.ok || !data.available) {
           setStatus("offline");
           setError(
             res.status === 401
@@ -88,10 +91,10 @@ export function Publish({ job, token }: { job: Job; token: string }) {
         Checking Audiobookshelf…
       </p>
     );
-  if (status === "offline")
+  if (status === "offline" || status === "conflict")
     return (
       <div className="actions">
-        <p>{error}</p>
+        <p role={status === "conflict" ? "alert" : "status"}>{error}</p>
         <button
           onClick={() => {
             setStatus("checking");
@@ -99,7 +102,7 @@ export function Publish({ job, token }: { job: Job; token: string }) {
             recheck(attempt + 1);
           }}
         >
-          Retry
+          {status === "conflict" ? "Recheck Audiobookshelf" : "Retry"}
         </button>
       </div>
     );
