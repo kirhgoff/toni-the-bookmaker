@@ -95,7 +95,13 @@ export function Narrator({
             name="voice"
             disabled={mode !== "sample"}
             required
-            onChange={(e) => setFile(e.target.files?.[0])}
+            onChange={(e) => {
+              const sample = e.currentTarget.files?.[0];
+              e.currentTarget.setCustomValidity(
+                sample?.size === 0 ? "Choose a non-empty voice sample." : "",
+              );
+              setFile(sample?.size ? sample : undefined);
+            }}
           />
         </label>
         <p>Use 3–10 seconds of clear speech you have permission to use.</p>
