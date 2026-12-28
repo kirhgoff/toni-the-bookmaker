@@ -55,8 +55,13 @@ test("publish through authenticated routes in isolated storage", async () => {
     expect(await (await request()).json()).toMatchObject({ available: false });
     expect((await request(book)).status).toBe(503);
     mkdirSync(shelf);
-    process.env.AUDIOBOOKSHELF_DIR = library;
-    expect((await request(book)).status).toBe(503);
+    for (const path of [library, "/" + library, "/" + data, "/" + run, "/" + root]) {
+      const before = readdirSync(path);
+      process.env.AUDIOBOOKSHELF_DIR = path;
+      expect((await request(book)).status).toBe(503);
+      expect(await (await request()).json()).toEqual({ available: false, published: false });
+      expect(readdirSync(path)).toEqual(before);
+    }
     process.env.AUDIOBOOKSHELF_DIR = shelf;
     expect((await request({ title: "../escape" })).status).toBe(400);
     symlinkSync(root, join(shelf, "Alice"));

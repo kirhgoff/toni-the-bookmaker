@@ -37,13 +37,16 @@ def component(value):
     reply(400, error="Use a plain title and optional author without path or control characters.")
 
 
-def directory(stack, path, parent=None):
+def directory(stack, path, parent=None, *, ancestors=None):
     # Never resolve a symlink, even if an ancestor changes during the copy.
     for part in Path(path).parts:
         if part == "..":
             raise ValueError()
         parent = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=parent)
         stack.callback(os.close, parent)
+        if ancestors is not None:
+            info = os.fstat(parent)
+            ancestors.append((info.st_dev, info.st_ino))
     return parent
 
 
@@ -56,7 +59,7 @@ def regular(stack, parent, name):
     return stream
 
 
-def render(stack, jobs, library, job_id):
+def render(stack, jobs, library, library_fd, job_id):
     job = json.load(regular(stack, jobs, job_id + ".json"))
     if not isinstance(job, dict) or job.get("state") != "succeeded" or job.get("id") != job_id:
         raise ValueError()
@@ -72,7 +75,7 @@ def render(stack, jobs, library, job_id):
         or str(library / name) != job["outputDir"]
     ):
         raise ValueError()
-    root = directory(stack, library / name)
+    root = directory(stack, name, library_fd)
     for run in sorted(os.listdir(root), reverse=True):
         if stat.S_ISDIR(os.stat(run, dir_fd=root, follow_symlinks=False).st_mode):
             with ExitStack() as folders:
@@ -169,16 +172,24 @@ def main(stack, job_id, metadata):
     data = Path(os.path.abspath(os.getenv("AUDIOBOOK_WEB_DATA", ".toni-web")))
     library = Path(os.path.abspath(os.getenv("AUDIOBOOK_LIBRARY", data / "library")))
     try:
-        jobs = directory(stack, data / "jobs")
+        data_ids, library_ids = [], []
+        data_fd = directory(stack, data, ancestors=data_ids)
+        library_fd = directory(stack, library, ancestors=library_ids)
+        jobs = directory(stack, "jobs", data_fd)
         storage = directory(stack, job_id, jobs)
-        source, fmt = render(stack, jobs, library, job_id)
+        source, fmt = render(stack, jobs, library, library_fd, job_id)
     except (OSError, ValueError, KeyError):
         reply(409, error="A completed render is required.")
     path = Path(os.getenv("AUDIOBOOKSHELF_DIR", ""))
     try:
-        if not path.is_absolute() or any(path == p or path in p.parents or p in path.parents for p in (library, data)):
+        if not path.is_absolute():
             raise ValueError()
-        shelf = directory(stack, path)
+        # Compare both directions, including the roots, even for aliased paths.
+        shelf_ids = []
+        shelf = directory(stack, path, ancestors=shelf_ids)
+        for private_ids in (data_ids, library_ids):
+            if shelf_ids[-1] in private_ids or private_ids[-1] in shelf_ids:
+                raise ValueError()
         if not os.access(".", os.W_OK | os.X_OK, dir_fd=shelf):
             raise ValueError()
     except (OSError, ValueError):
